@@ -141,7 +141,10 @@ import java.io.File
             Text(if (batteryExempt) tr(R.string.unrestricted_background_activity) else tr(R.string.battery_optimization_may_limit_background_activity), style = MaterialTheme.typography.bodyMedium)
             TextButton(onClick = { openSettings(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }) { Text(tr(R.string.battery_settings)) }
         }
-        ExpandablePanel(tr(R.string.about), "Codex Go ${BuildConfig.VERSION_NAME}") {
+        val cliUpdate by engine.cliUpdates.state.collectAsState()
+        val summary = (cliUpdate as? CliUpdate.Ready)?.let { tr(R.string.cli_ready, it.asset.version) }
+            ?: "Codex Go ${BuildConfig.VERSION_NAME}"
+        ExpandablePanel(tr(R.string.about), summary) {
             Text(tr(R.string.about_bundled_codex, BuildConfig.CODEX_VERSION, BuildConfig.RUNTIME_ABI), style = MaterialTheme.typography.bodySmall)
             CliUpdateControls(state, engine)
             AppUpdateControls()

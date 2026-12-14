@@ -115,7 +115,13 @@ stream_idle_timeout_ms = 3000
     if 'mInputShown=true' in driver.shell('dumpsys','input_method'):driver.shell('input','keyevent','4')
     radios=[n for n in driver.xml().iter('node') if n.get('class')=='android.widget.RadioButton']
     assert len(radios)>=2,'No model catalog options in picker'
-    driver.tap(radios[1]);scroll_click('高');driver.capture(out/'model-options.png');scroll_click('完成')
+    driver.tap(radios[1])
+    slider = driver.find('思考深度')
+    left, top, right, bottom = map(int,re.findall(r'\d+', slider.get('bounds')))
+    # Third of the six discrete stops in the Astra catalog.
+    driver.shell('input','tap',str(round(left+(right-left)*.41)),str((top+bottom)//2))
+    driver.find('高')
+    driver.capture(out/'model-options.png');scroll_click('完成')
     send('REC_MODEL');complete('REC_MODEL_OK');wait_not_busy()
     assert requests[-1]['reasoning']['effort']=='high', 'Chosen effort never reached actual native Responses request'
     assert requests[-1]['model']==searched_model,'Searched model selection never reached the native request'

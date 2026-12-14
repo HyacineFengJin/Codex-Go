@@ -1,10 +1,10 @@
 # 第三方组件
 
-当前项目未复制旧 Codex Mobile 或 DSH-Go 业务代码。原创部分采用 [MIT License](../LICENSE)；第三方代码、程序、依赖和素材保留各自原许可，不随本项目重新授权。完整文本、原始声明和版本来源见 [licenses](../licenses/README.md)。
+原创部分采用 [MIT License](../LICENSE)；第三方代码、程序、依赖和素材保留各自原许可，不随本项目重新授权。完整文本、原始声明和版本来源见 [licenses](../licenses/README.md)。
 
 | 组件 | 用途 / 上游 |
 | --- | --- |
-| OpenAI Codex 0.171.0 | 官方 ARM64 package，Apache-2.0；https://github.com/openai/codex |
+| OpenAI Codex 0.177.4 | 官方 ARM64 package，Apache-2.0；https://github.com/openai/codex |
 | Termux PRoot | Android Linux 兼容，GPL-2.0；https://github.com/termux/proot |
 | libtalloc | PRoot 依赖，LGPL-3.0-or-later；https://talloc.samba.org/ |
 | libandroid-shmem | Android 共享内存适配，BSD-3-Clause；https://github.com/termux/libandroid-shmem |

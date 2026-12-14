@@ -74,6 +74,10 @@ fun modelName(state: EngineState): String = when {
 @Composable fun WelcomeBento(state: EngineState, changeDraft: (String) -> Unit, models: () -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val accents = LocalBentoColors.current
+    fun suggest(prompt: String) {
+        val draft = state.draft.text
+        if (!draft.endsWith(prompt)) changeDraft(if (draft.isBlank()) prompt else "$draft\n\n$prompt")
+    }
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         val compact = maxHeight < 300.dp
         val largeText = LocalDensity.current.fontScale >= 1.3f && maxWidth < 600.dp
@@ -89,17 +93,17 @@ fun modelName(state: EngineState): String = when {
                 }
             } else Text(tr(R.string.what_shall_we_make), style = MaterialTheme.typography.titleLarge)
             if (largeText) {
-                BentoTile(tr(R.string.write_code), "", Icons.Outlined.Code, colors.primaryContainer, colors.onPrimaryContainer, compact = true) { changeDraft(tr(R.string.help_me_build_a_small_tool_in_the_workspace_discuss_the_idea_with)) }
-                BentoTile(tr(R.string.use_phone), "", Icons.Outlined.TouchApp, colors.tertiaryContainer, colors.onTertiaryContainer, compact = true) { changeDraft(tr(R.string.look_at_the_current_phone_screen_and_tell_me_what_you_see)) }
-                BentoTile(tr(R.string.organize_files), "", Icons.Outlined.FolderOpen, accents.peach, accents.onPeach, compact = true) { changeDraft(tr(R.string.look_at_arg_and_tell_me_what_files_are_here , state.project.cwd)) }
+                BentoTile(tr(R.string.write_code), "", Icons.Outlined.Code, colors.primaryContainer, colors.onPrimaryContainer, compact = true) { suggest(tr(R.string.help_me_build_a_small_tool_in_the_workspace_discuss_the_idea_with)) }
+                BentoTile(tr(R.string.use_phone), "", Icons.Outlined.TouchApp, colors.tertiaryContainer, colors.onTertiaryContainer, compact = true) { suggest(tr(R.string.look_at_the_current_phone_screen_and_tell_me_what_you_see)) }
+                BentoTile(tr(R.string.organize_files), "", Icons.Outlined.FolderOpen, accents.peach, accents.onPeach, compact = true) { suggest(tr(R.string.look_at_arg_and_tell_me_what_files_are_here , state.project.cwd)) }
                 BentoTile(if (state.browsing) tr(R.string.chat_draft) else tr(R.string.choose_model), "", Icons.Outlined.Tune, accents.lavender, accents.onLavender, enabled = !state.browsing, description = tr(R.string.model_settings), compact = true) { models() }
             } else {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BentoTile(tr(R.string.write_code), "", Icons.Outlined.Code, colors.primaryContainer, colors.onPrimaryContainer, Modifier.weight(1.15f)) { changeDraft(tr(R.string.help_me_build_a_small_tool_in_the_workspace_discuss_the_idea_with)) }
-                BentoTile(tr(R.string.use_phone), "", Icons.Outlined.TouchApp, colors.tertiaryContainer, colors.onTertiaryContainer, Modifier.weight(1f)) { changeDraft(tr(R.string.look_at_the_current_phone_screen_and_tell_me_what_you_see)) }
+                BentoTile(tr(R.string.write_code), "", Icons.Outlined.Code, colors.primaryContainer, colors.onPrimaryContainer, Modifier.weight(1.15f)) { suggest(tr(R.string.help_me_build_a_small_tool_in_the_workspace_discuss_the_idea_with)) }
+                BentoTile(tr(R.string.use_phone), "", Icons.Outlined.TouchApp, colors.tertiaryContainer, colors.onTertiaryContainer, Modifier.weight(1f)) { suggest(tr(R.string.look_at_the_current_phone_screen_and_tell_me_what_you_see)) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BentoTile(tr(R.string.organize_files), "", Icons.Outlined.FolderOpen, accents.peach, accents.onPeach, Modifier.weight(1f)) { changeDraft(tr(R.string.look_at_arg_and_tell_me_what_files_are_here , state.project.cwd)) }
+                BentoTile(tr(R.string.organize_files), "", Icons.Outlined.FolderOpen, accents.peach, accents.onPeach, Modifier.weight(1f)) { suggest(tr(R.string.look_at_arg_and_tell_me_what_files_are_here , state.project.cwd)) }
                 BentoTile(if (state.browsing) tr(R.string.chat_draft) else tr(R.string.choose_model), "", Icons.Outlined.Tune, accents.lavender, accents.onLavender, Modifier.weight(1.15f), enabled = !state.browsing, description = tr(R.string.model_settings)) { models() }
             }
             }

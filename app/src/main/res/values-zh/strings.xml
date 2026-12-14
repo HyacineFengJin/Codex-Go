@@ -588,7 +588,7 @@
     <string name="low">"低"</string>
     <string name="medium">"中"</string>
     <string name="high">"高"</string>
-    <string name="very_high">"很高"</string>
+    <string name="very_high">"极高"</string>
     <string name="maximum">"最高"</string>
     <string name="history_image_channel_connected">"历史图片通道已连接"</string>
     <string name="this_request_format_does_not_support_history_image_compression_se">"当前请求格式暂不支持历史图片压缩，已按原样发送"</string>
@@ -789,6 +789,26 @@
     <string name="cli_pack_running">"正在使用 %1$s"</string>
     <string name="cli_pack_installed">"已安装 %1$s · 重启引擎后切换"</string>
     <string name="cli_pack_not_installed">"可选运行时安装包"</string>
-    <string name="download_cli_pack">"下载 CLI 安装包"</string>
     <string name="cli_fell_back_to_bundled">"独立 CLI 启动失败，已切换到内置 Codex。"</string>
+    <string name="indicator_using">"%1$s 正在操作手机"</string>
+    <string name="indicator_viewing">"%1$s 正在观察屏幕"</string>
+    <string name="indicator_reading">"%1$s 正在预读屏幕"</string>
+    <string name="indicator_reviewing">"%1$s 正在分析截图"</string>
+    <string name="effort_persistent">"持续"</string>
+    <string name="speed_title">"运行速度"</string>
+    <string name="standard_speed">"标准速度"</string>
+    <string name="speed_usage">"%1$s · 可能消耗更多额度"</string>
+    <string name="move_panel">"拖动移位 · 轻点打开 App"</string>
+    <string name="cli_auto">"自动下载 CLI 更新"</string>
+    <string name="cli_auto_hint">"打开应用时，仅使用非计费网络"</string>
+    <string name="cli_check">"检查 CLI 更新"</string>
+    <string name="cli_download">"下载 %1$s · %2$s MB"</string>
+    <string name="cli_install">"安装 CLI %1$s"</string>
+    <string name="cli_stop_hint">"请先停止引擎，再安装更新。"</string>
+    <string name="cli_failed">"无法获取或校验 CLI 更新包，请重试。"</string>
+    <string name="cli_allow">"允许 Codex Go 安装应用后，再次点安装。"</string>
+    <string name="cli_current">"CLI 已是最新版本"</string>
+    <string name="cli_ready">"CLI %1$s 已就绪，点击安装"</string>
+    <string name="cli_progress">"下载 CLI %1$s · %2$s%%"</string>
+    <string name="latest_reply">"最新回复"</string>
 </resources>

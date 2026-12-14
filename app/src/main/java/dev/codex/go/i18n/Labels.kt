@@ -21,6 +21,8 @@ fun effortLabel(id: String): String = when (id) {
     "high" -> tr(R.string.high)
     "xhigh" -> tr(R.string.very_high)
     "max" -> tr(R.string.maximum)
+    "ultra" -> "Ultra"
+    "persistent" -> tr(R.string.effort_persistent)
     else -> id
 }
 

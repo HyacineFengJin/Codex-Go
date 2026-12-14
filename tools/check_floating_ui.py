@@ -110,7 +110,9 @@ try:
     assert command('refresh')['draft'] == 'Continue from here'
     d.find('Floating message input')
     command('busy', value=True); d.find('Queue & send'); command('busy', value=False)
-    d.click('Collapse'); d.click('Open floating chat')
+    d.click('Collapse'); command('target', value='another-thread'); d.click('Open floating chat')
+    assert command()['draft'] == '', 'A draft leaked into a different conversation'
+    d.click('Collapse'); command('target', value='overlay-preview'); d.click('Open floating chat')
     assert d.find('Floating message input').get('text') == 'Continue from here'
     d.shell('cmd', 'uimode', 'night', 'yes')
     d.find('Floating message input'); shot('dark')

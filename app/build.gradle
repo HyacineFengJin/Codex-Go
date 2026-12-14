@@ -16,8 +16,8 @@ android {
         applicationId 'dev.codex.go'
         minSdk 30
         targetSdk 35
-        versionCode 29
-        versionName '0.23.0'
+        versionCode 30
+        versionName '0.24.0'
         buildConfigField 'boolean', 'UI_SMOKE', project.hasProperty('uiSmoke') ? 'true' : 'false'
         buildConfigField 'String', 'RUNTIME_ABI', '"' + selectedAbi + '"'
         buildConfigField 'String', 'CODEX_VERSION', '"' + codexVersion + '"'

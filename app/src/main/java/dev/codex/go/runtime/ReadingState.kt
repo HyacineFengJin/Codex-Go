@@ -34,7 +34,7 @@ fun EngineState.forReading(reading: ReadingConversation?, task: TaskRecord?, req
         failedSubmission = reading.retry,
         failure = if (reading.retry != null) TaskFailure(FailureKind.Engine, "这段对话有待核对的输入，进入对话后检查已有结果。") else null,
         loadingHistory = reading.loading, turnId = null, steering = false,
-        selectedModel = "", selectedEffort = null, effectiveModel = null, effectiveEffort = null,
+        selectedModel = "", selectedSpeed = null, selectedEffort = null, effectiveModel = null, effectiveEffort = null,
         prompts = emptyList(), phoneTaskActive = false, phonePaused = false, handoffReason = null,
     )
 }

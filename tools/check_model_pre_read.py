@@ -92,7 +92,8 @@ class Fixture(BaseHTTPRequestHandler):
                         frame=r['frameId'];facts['modelFactsReachMainCodex']=True;tool('phone_read_image',dict(frameId=frame))
                     else:
                         if case=='SUCCESS':
-                            assert pictures and hashlib.sha256(pictures[-1].encode()).hexdigest()==expected_image
+                            assert pictures, 'Missing original image: '+str(value)[:500]
+                            assert hashlib.sha256(pictures[-1].encode()).hexdigest()==expected_image, 'Original image changed in transit'
                             facts['mainCanReadExactSameOriginal']=True
                         elif case=='BYPASS':
                             assert pictures and report(value)['interpretation']=='structure_only' and case not in helper_cases
@@ -159,7 +160,7 @@ def completed(case):
 try:
     subprocess.run(d.adb+['reverse',f'tcp:{port}',f'tcp:{port}'],check=True,stdout=subprocess.DEVNULL)
     d.shell('run-as','dev.codex.go','mkdir','-p','files/codex')
-    write('files/codex/config.toml',f'''model="codex-go-test"
+    write('files/codex/config.toml',f'''model="gpt-6.3-astra"
 model_provider="pre_read_fixture"
 [analytics]
 enabled=false

@@ -22,7 +22,7 @@ import dev.codex.go.runtime.*
 
 @Composable fun ModelPicker(state: EngineState, engine: EngineService, start: () -> Unit, close: () -> Unit) {
     val editable = state.phase == EnginePhase.Ready && !state.busy && !state.browsing && !state.loadingHistory && !state.accountBusy
-    val model = state.models.firstOrNull { it.id == state.selectedModel }
+    val model = state.pickedModel
     var query by remember { mutableStateOf("") }
     val matches = remember(state.models, query) { state.models.filter { query.isBlank() || listOf(it.name, it.id, it.description).any { part -> part.contains(query.trim(), ignoreCase = true) } } }
     val colors = MaterialTheme.colorScheme
@@ -44,19 +44,9 @@ import dev.codex.go.runtime.*
                     }
                 }
             }
-            if (model != null && model.efforts.isNotEmpty()) {
-                Surface(shape = RoundedCornerShape(24.dp), color = colors.primaryContainer) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(tr(R.string.reasoning_effort), style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer)
-                            Text(model.effort(state.selectedEffort)?.let(::effortLabel).orEmpty(), style = MaterialTheme.typography.labelLarge, color = colors.primary)
-                        }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilterChip(selected = state.selectedEffort == null, onClick = { engine.selectEffort(null) }, enabled = editable, label = { Text(tr(R.string.model_default)) })
-                            model.efforts.forEach { option -> FilterChip(selected = state.selectedEffort == option.id, onClick = { engine.selectEffort(option.id) }, enabled = editable, label = { Text(effortLabel(option.id)) }) }
-                        }
-                    }
-                }
+            if (model != null && model.efforts.isNotEmpty() && !WindowInsets.isImeVisible &&
+                androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 540) {
+                ReasoningControl(state, engine)
             }
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(24.dp), placeholder = { Text(tr(R.string.search_model_name_or_id)) }, leadingIcon = { Icon(Icons.Outlined.Search, null) })
             if (state.refreshingAccount) LinearProgressIndicator(Modifier.fillMaxWidth())

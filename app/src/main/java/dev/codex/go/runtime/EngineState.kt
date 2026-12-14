@@ -68,6 +68,7 @@ data class EngineState(
     val sessionMutation: String? = null,
     val models: List<Model> = emptyList(),
     val selectedModel: String = "",
+    val selectedSpeed: String? = null,
     val selectedEffort: String? = null,
     val effectiveModel: String? = null,
     val effectiveEffort: String? = null,

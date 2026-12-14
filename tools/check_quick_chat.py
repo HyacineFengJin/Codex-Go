@@ -83,7 +83,7 @@ animations=d.disable_animations();network={k:d.shell('settings','get','global',k
 access={k:d.shell('settings','get','secure',k).strip() for k in ['enabled_accessibility_services','accessibility_enabled']}
 try:
  d.shell('input','keyevent','224');d.shell('wm','dismiss-keyguard')
- d.shell('am','force-stop','dev.codex.go');write('shared_prefs/codex_go.xml',b'<map />')
+ d.shell('am','force-stop','dev.codex.go');d.shell('run-as','dev.codex.go','mkdir','-p','shared_prefs','files/codex');write('shared_prefs/codex_go.xml',b'<map />')
  write('files/codex/config.toml',f'''model = "codex-go-test"
 model_provider = "quick_fixture"
 cli_auth_credentials_store = "file"

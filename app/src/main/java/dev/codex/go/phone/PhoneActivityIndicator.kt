@@ -119,8 +119,7 @@ class PhoneActivityIndicator(private val context: Context, private val accessibi
                 }
             }
         }
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
+        private fun drawEdges(canvas: Canvas) {
             paint.shader = null; paint.style = Paint.Style.FILL; paint.color = Color.WHITE
             val glow = dp(24f)
             val colors = intArrayOf(0x660a6eff, 0x460a6eff, 0x280a6eff, 0x120a6eff, 0x040a6eff, 0x000a6eff)
@@ -137,14 +136,18 @@ class PhoneActivityIndicator(private val context: Context, private val accessibi
             val edge = paint.strokeWidth / 2
             canvas.drawRoundRect(edge, edge, width - edge, height - edge, corners, corners, paint)
 
+        }
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            if (activity != PhoneActivity.Reviewing) drawEdges(canvas)
             text.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, resources.displayMetrics)
             val available = (width - safe.left - safe.right - dp(24f)).coerceAtLeast(1f)
             val icon = dp(16f)
             val leading = dp(16f) + icon + dp(8f)
             val trailing = dp(16f)
             val brand = if (context.getSharedPreferences("codex_go", 0).getString("agentEngine", "codex") == "antigravity") "Antigravity" else "Codex"
-            val label = android.text.TextUtils.ellipsize(context.getString(activity.labelId).replace("Codex", brand), android.text.TextPaint(text), (available - leading - trailing).coerceAtLeast(1f), android.text.TextUtils.TruncateAt.END).toString()
-            val badgeWidth = min(available, text.measureText(label) + leading + trailing)
+            val label = android.text.TextUtils.ellipsize(dev.codex.go.i18n.tr(activity.labelId, brand), android.text.TextPaint(text), (available - leading - trailing).coerceAtLeast(1f), android.text.TextUtils.TruncateAt.END).toString()
+            val badgeWidth = min(available, max(dp(164f), text.measureText(label) + leading + trailing))
             val metrics = text.fontMetrics
             val badgeHeight = max(dp(32f), metrics.descent - metrics.ascent + dp(12f))
             val left = safe.left + (width - safe.left - safe.right - badgeWidth) / 2
@@ -153,8 +156,9 @@ class PhoneActivityIndicator(private val context: Context, private val accessibi
             capsule.setBounds(left.toInt(), top.toInt(), (left + badgeWidth).toInt(), (top + badgeHeight).toInt())
             capsule.draw(canvas)
             val iconTop = top + (badgeHeight - icon) / 2
-            mark?.let { it.setBounds((left + dp(16f)).toInt(), iconTop.toInt(), (left + dp(16f) + icon).toInt(), (iconTop + icon).toInt()); it.draw(canvas) }
-            canvas.drawText(label, left + leading, top + (badgeHeight - metrics.descent - metrics.ascent) / 2, text)
+            val inset = ((badgeWidth - text.measureText(label) - leading - trailing) / 2).coerceAtLeast(0f)
+            mark?.let { it.setBounds((left + inset + dp(16f)).toInt(), iconTop.toInt(), (left + inset + dp(16f) + icon).toInt(), (iconTop + icon).toInt()); it.draw(canvas) }
+            canvas.drawText(label, left + inset + leading, top + (badgeHeight - metrics.descent - metrics.ascent) / 2, text)
             drawn = true
             // Resume after the draw traversal, so work cannot start before the window is drawn.
             val ready = waiters.toList(); waiters.clear()

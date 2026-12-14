@@ -1,0 +1,13 @@
+name: Feature request
+description: Suggest a change / 提出建议
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What were you trying to do? / 你想完成什么？
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What would make this easier? / 希望如何改进？

@@ -13,7 +13,7 @@ import java.util.Locale
 /** Framework locales on Android 13+, persisted context overrides on Android 11/12. */
 object AppLanguage {
     private const val preferences = "app_language"
-    val supported = listOf("", "en", "zh-Hans")
+    val supported = listOf("", "en", "zh-Hans", "zh-Hant")
 
     fun selection(context: Context): String = if (Build.VERSION.SDK_INT >= 33)
         context.getSystemService(LocaleManager::class.java).applicationLocales.toLanguageTags()

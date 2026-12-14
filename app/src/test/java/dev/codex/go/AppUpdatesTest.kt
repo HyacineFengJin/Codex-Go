@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AppUpdatesTest {
-    @Test fun detectsPreviewWithAnApkUsingNumericVersionOrder() {
+    @Test fun detectsStableWithAnApkUsingNumericVersionOrder() {
         val releases = JSONArray("""
             [
               {"tag_name":"v2.0.0","draft":true,"assets":[{"name":"codex-go.apk"}]},
@@ -17,7 +17,7 @@ class AppUpdatesTest {
               {"tag_name":"v0.10.0","prerelease":true,"assets":[{"name":"codex-go.apk"}]}
             ]
         """.trimIndent())
-        assertEquals("0.10.0", AppUpdates.newerVersion(releases, "0.9.1"))
+        assertEquals("0.9.2", AppUpdates.newerVersion(releases, "0.9.1"))
         assertNull(AppUpdates.newerVersion(releases, "0.10.0"))
         assertNull(AppUpdates.newerVersion(releases, "0.22.0"))
     }

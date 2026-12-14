@@ -5,9 +5,6 @@
     <string name="follow_system">"Follow system"</string>
     <string name="language_english" translatable="false">"English"</string>
     <string name="language_chinese" translatable="false">"简体中文"</string>
-    <string name="indicator_using" translatable="false">"Codex is using your phone"</string>
-    <string name="indicator_viewing" translatable="false">"Codex is viewing your screen"</string>
-    <string name="indicator_reading" translatable="false">"Codex is reading your screen"</string>
     <string name="phone_service_label">"Codex Go phone control"</string>
     <string name="phone_description">"When enabled, Codex Go can observe the screen, tap, swipe and type for AI. Screen information is sent to your signed-in model as needed for your task. Pause or stop at any time in the app or notification."</string>
     <string name="saving_share">"Saving share…"</string>
@@ -593,7 +590,7 @@
     <string name="low">"Low"</string>
     <string name="medium">"Medium"</string>
     <string name="high">"High"</string>
-    <string name="very_high">"Very high"</string>
+    <string name="very_high">"Extra high"</string>
     <string name="maximum">"Maximum"</string>
     <string name="history_image_channel_connected">"History image channel connected"</string>
     <string name="this_request_format_does_not_support_history_image_compression_se">"This request format does not support history image compression; sent unchanged"</string>
@@ -794,6 +791,27 @@
     <string name="cli_pack_running">"Running %1$s"</string>
     <string name="cli_pack_installed">"Installed %1$s · applies on engine restart"</string>
     <string name="cli_pack_not_installed">"Optional runtime APK"</string>
-    <string name="download_cli_pack">"Download CLI APK"</string>
     <string name="cli_fell_back_to_bundled">"Independent CLI could not start. Using bundled Codex."</string>
+    <string name="language_traditional" translatable="false">"繁體中文"</string>
+    <string name="indicator_using">"%1$s is using your phone"</string>
+    <string name="indicator_viewing">"%1$s is viewing your screen"</string>
+    <string name="indicator_reading">"%1$s is reading your screen"</string>
+    <string name="indicator_reviewing">"%1$s is reviewing the capture"</string>
+    <string name="effort_persistent">"Persistent"</string>
+    <string name="speed_title">"Speed"</string>
+    <string name="standard_speed">"Standard"</string>
+    <string name="speed_usage">"%1$s · May use more credits"</string>
+    <string name="move_panel">"Drag to move · Tap to open app"</string>
+    <string name="cli_auto">"Auto-download CLI updates"</string>
+    <string name="cli_auto_hint">"On unmetered networks when you open the app"</string>
+    <string name="cli_check">"Check CLI updates"</string>
+    <string name="cli_download">"Download %1$s · %2$s MB"</string>
+    <string name="cli_install">"Install CLI %1$s"</string>
+    <string name="cli_stop_hint">"Stop the engine before installing."</string>
+    <string name="cli_failed">"Couldn’t fetch or verify the CLI package. Try again."</string>
+    <string name="cli_allow">"Allow installs from Codex Go, then tap Install again."</string>
+    <string name="cli_current">"CLI is up to date"</string>
+    <string name="cli_ready">"CLI %1$s ready to install"</string>
+    <string name="cli_progress">"Downloading CLI %1$s · %2$s%%"</string>
+    <string name="latest_reply">"Latest reply"</string>
 </resources>

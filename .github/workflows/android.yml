@@ -1,0 +1,27 @@
+name: Android checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Check translations and runtime interfaces
+        run: |
+          python3 tools/check_localization_resources.py
+          python3 tools/check_antigravity_protocol.py
+          python3 tools/check_runtime_reuse.py
+      - name: Run unit tests and lint
+        run: ./gradlew -PuiSmoke :app:testDebugUnitTest :app:lintDebug

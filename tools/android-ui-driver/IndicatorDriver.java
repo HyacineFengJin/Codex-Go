@@ -56,6 +56,13 @@ public final class IndicatorDriver extends Instrumentation {
             require(editor != null && "indicator_focus_kept".contentEquals(editor.getText()), "Indicator changed keyboard focus");
             if (editor != null) editor.recycle(); screen.recycle();
             facts.put("badgeTouchPassesThrough", true); facts.put("keyboardFocusRetained", true);
+            long preview=begin("phone_pre_read");
+            Thread.sleep(200); write("phase","reading-visible"); gate();
+            end(preview); end(first);
+            long review=begin("review_capture");
+            Thread.sleep(200); write("phase","review-visible"); gate();
+            end(review); first=begin("phone_observe");
+            facts.put("reviewCleanup", "Viewing".equals(kind()));
             write("phase", "resize-visible"); gate();
             long second = begin("phone_tap"); end(first); require(attached(), "First exit dismissed overlapping action");
             end(first); require(attached(), "Duplicate exit dismissed overlapping action");

@@ -1,15 +1,15 @@
 {
-  "version": "0.23.0",
+  "version": "0.24.0",
   "originalLicense": "MIT",
   "scope": "Original Codex Go contributions only; dependencies and artwork retain upstream terms.",
   "runtimeInputs": [
     {
       "name": "codex",
       "kind": "codex",
-      "url": "https://github.com/openai/codex/releases/download/rust-v0.171.0/codex-package-aarch64-unknown-linux-musl.tar.gz",
-      "file": "codex-package-0.171.0-aarch64.tar.gz",
-      "sha256": "d8c43bee6cf11b01eb18b95f4d7961092bc40228180808859e70dabb7784c1c9",
-      "version": "0.171.0"
+      "url": "https://github.com/openai/codex/releases/download/rust-v0.177.4/codex-package-aarch64-unknown-linux-musl.tar.gz",
+      "file": "codex-package-0.177.4-aarch64.tar.gz",
+      "sha256": "708fa553af00bb0ced3695b4d461517a27274aa95bb0d4431061e71f962c0f94",
+      "version": "0.177.4"
     },
     {
       "name": "alpine",
@@ -1434,7 +1434,7 @@
     {
       "ecosystem": "Codex voice",
       "name": "voice native libraries",
-      "packagingCommit": "ccf9be8cc458bd6b8336fe84d68d8893f2691a5e",
+      "packagingCommit": "50c90d2e9294930c2a5ee77eb106498f1e2a096e",
       "sources": [
         {
           "name": "ninja",
@@ -1569,7 +1569,7 @@
       ]
     }
   ],
-  "runtimeReuseNote": "The 0.23.0 ARM64 app carries the 0.171.0 Codex package from the 0.22.0 build and the same base dependencies as v0.21.0. The separate CLI APK carries that exact Codex package.",
+  "runtimeReuseNote": "The 0.24.0 ARM64 app upgrades the Codex package to 0.177.4 while retaining the verified base dependencies from v0.23.0. The independent CLI APK uses the same Codex package.",
   "additionalAndroidComponents": [
     {
       "name": "androidx.lifecycle:lifecycle-viewmodel-compose-android",
@@ -1579,10 +1579,10 @@
       "notice": "licenses/notices/maven/androidx.lifecycle/lifecycle-viewmodel-compose-android/2.9.0/META-INF/androidx/lifecycle/lifecycle-viewmodel-compose/LICENSE.txt"
     }
   ],
-  "codexSource": "https://github.com/openai/codex/tree/rust-v0.171.0",
+  "codexSource": "https://github.com/openai/codex/tree/rust-v0.177.4",
   "codexSourceArchive": {
-    "file": "codex/archives/codex-rust-v0.171.0.tar.gz",
-    "sha256": "fcd9a05d4e96ba533e81f405333cfab7a845669ed24a709544351ed176f40a2e"
+    "file": "codex/archives/codex-rust-v0.177.4.tar.gz",
+    "sha256": "d1e67f0f56911a1760bb3364e0e9b290cde570f2381974200a58d15c41656549"
   },
   "baseDependenciesSourceRelease": "v0.17.0",
   "baseDependenciesSourceArchiveSha256": "4158a9b5dc435237c57cd04824d756c63773f998b6b664f0e0be67a835edf073"

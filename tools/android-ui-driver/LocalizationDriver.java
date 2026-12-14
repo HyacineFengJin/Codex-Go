@@ -69,6 +69,7 @@ public final class LocalizationDriver extends Instrumentation {
             Method metadata = bridge.getMethod("metadata", String.class);
             Context en = context.createConfigurationContext(configuration(context, Locale.ENGLISH));
             Context zh = context.createConfigurationContext(configuration(context, Locale.SIMPLIFIED_CHINESE));
+            Context hant = context.createConfigurationContext(configuration(context, Locale.TRADITIONAL_CHINESE));
             Context fr = context.createConfigurationContext(configuration(context, Locale.FRENCH));
             Pattern placeholder = Pattern.compile("%(\\d+)\\$s"); int count=0;
             // All application-owned extracted messages; library resources are outside this catalog.
@@ -79,7 +80,7 @@ public final class LocalizationDriver extends Instrumentation {
                 Matcher matcher=placeholder.matcher(english);
                 while (matcher.find()) max=Math.max(max,Integer.parseInt(matcher.group(1)));
                 Object[] args=new Object[max]; java.util.Arrays.fill(args,"<user%原文>");
-                en.getString(id,args); zh.getString(id,args);
+                en.getString(id,args); zh.getString(id,args); hant.getString(id,args);
                 require(fr.getString(id).equals(english), "Unsupported locale did not fall back to English: "+context.getResources().getResourceEntryName(id));
                 count++;
             }
@@ -98,12 +99,15 @@ public final class LocalizationDriver extends Instrumentation {
                 verifyNotification(context,zh,true);
                 require("尚未启动".equals(metadata.invoke(text,"Not started yet")), "Old English status was not localized");
                 require("Opaque example text".equals(metadata.invoke(text,"Opaque example text")), "Unknown metadata was caught by a generic template");
-                for (String name : new String[]{"indicator_using","indicator_viewing","indicator_reading"}) {
+                manager.setApplicationLocales(LocaleList.forLanguageTags("zh-Hant"));
+                verifyNotification(context,hant,true);
+                require("尚未啟動".equals(metadata.invoke(text,"Not started yet")), "Traditional status not localized");
+                for (String name : new String[]{"indicator_using","indicator_viewing","indicator_reading","indicator_reviewing"}) {
                     int id=strings.getField(name).getInt(null);
-                    require(en.getString(id).equals(zh.getString(id)), "Indicator should retain the requested English text");
+                    require(!en.getString(id,"Codex").equals(zh.getString(id,"Codex")), "Indicator label must be localized");
                 }
             } finally { manager.setApplicationLocales(previous); }
-            JSONObject facts=new JSONObject().put("notificationAndChannelRefresh",true).put("formattedResources",count).put("englishFallback",true).put("legacyStatusLocalization",true).put("unknownMetadataPreserved",true).put("englishIndicatorsInBothLanguages",true);
+            JSONObject facts=new JSONObject().put("notificationAndChannelRefresh",true).put("formattedResources",count).put("englishFallback",true).put("legacyStatusLocalization",true).put("unknownMetadataPreserved",true).put("localizedIndicators",true);
             result.putString("facts",facts.toString()); finish(Activity.RESULT_OK,result);
         } catch (Throwable error) { result.putString("error",error.toString()); finish(Activity.RESULT_CANCELED,result); }
         finally { if (connection!=null) getTargetContext().unbindService(connection); }

@@ -127,6 +127,13 @@ try:
     # Touch at the center of the visible badge, which overlaps the top fixture button.
     d.shell('input', 'tap', '540', str((top+bottom)//2))
     d.shell('input', 'text', '_kept')
+    advance(); phase('reading-visible')
+    reading = capture('reading'); blue_edges(reading); badge_bounds(reading)
+    advance(); phase('review-visible')
+    reviewing = capture('review'); badge_bounds(reviewing)
+    with Image.open(reviewing).convert('RGB') as image:
+        r, _, b = image.getpixel((2, image.height//2))
+        assert b - r < 45, 'Reviewing an existing capture showed live edges'
     advance(); phase('resize-visible')
     d.shell('settings', 'put', 'system', 'font_scale', '1.6')
     d.shell('wm', 'density', '480')  # 360dp wide

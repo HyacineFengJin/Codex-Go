@@ -50,6 +50,7 @@ import java.io.File
     val state by engine.screen.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableIntStateOf(0) }
     val draft = state.draft.text
+    var effortMenu by remember { mutableStateOf(false) }
     var modelMenu by remember { mutableStateOf(false) }
     var moreMenu by remember { mutableStateOf(false) }
     var controls by rememberSaveable { mutableStateOf(false) }
@@ -57,7 +58,7 @@ import java.io.File
     var preview by rememberSaveable { mutableStateOf<String?>(null) }
     var managing by remember { mutableStateOf<Session?>(null) }
     val documents = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { engine.importAttachments(it) }
-    val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(8)) { engine.importAttachments(it) }
+    val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { engine.importAttachments(it) }
     val workspaceImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { engine.importAttachments(it, false) }
     fun previewFile(file: File) { preview = WorkspaceFiles(engine.workspace).guest(file) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
@@ -153,7 +154,9 @@ import java.io.File
         }
     }) {
         Scaffold(containerColor = colors.background, snackbarHost = { SnackbarHost(snacks) }, topBar = {
-            GoTopBar(page, state, { if (page == 0) scope.launch { drawer.open() } else page = 0 }, { modelMenu = true }) {
+            GoTopBar(page, state, { if (page == 0) scope.launch { drawer.open() } else page = 0 }, { modelMenu = true }, {
+                if (state.pickedModel?.efforts.isNullOrEmpty()) modelMenu = true else effortMenu = true
+            }) {
                 if (page == 0) {
                     FilledTonalIconButton(onClick = { engine.newChat() }, enabled = canBrowse) { Icon(Icons.Outlined.BorderColor, tr(R.string.new_chat), Modifier.size(21.dp)) }
                     IconButton(onClick = { focus.clearFocus(); keyboard?.hide(); controls = true }) { Icon(Icons.Outlined.Bolt, tr(R.string.quick_controls), Modifier.size(22.dp)) }
@@ -193,6 +196,7 @@ import java.io.File
             DrawerLink(Icons.Outlined.Terminal, tr(R.string.local_codex), { actions = false; page = 3 }, metadata(state.status))
         }
     }
+    if (effortMenu && !state.browsing && state.pickedModel != null) EffortSheet(state, engine, { effortMenu = false; modelMenu = true }) { effortMenu = false }
     if (modelMenu) ModelPicker(state, engine, start) { modelMenu = false }
     state.login?.let { DeviceLoginDialog(it, engine::submitAgentLoginCode, engine::cancelLogin) }
     managing?.let { session -> SessionActions(session, state.archivedSessions && state.threadId != session.id, { managing = null }, engine::renameSession, engine::archiveSession) { id -> engine.restoreSession(id); managing = null; navigate(0) } }
@@ -200,9 +204,8 @@ import java.io.File
     state.prompts.firstOrNull()?.let { prompt -> key(prompt.id.toString(), prompt.method) { PromptDialog(prompt, state.feed.firstOrNull { it.id == prompt.params.optString("itemId") }) { engine.answer(prompt, it) } } }
 }
 
-@Composable private fun GoTopBar(page: Int, state: EngineState, navigation: () -> Unit, models: () -> Unit, actions: @Composable RowScope.() -> Unit) {
+@Composable private fun GoTopBar(page: Int, state: EngineState, navigation: () -> Unit, models: () -> Unit, effortMenu: () -> Unit, actions: @Composable RowScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
     Column(Modifier.fillMaxWidth().statusBarsPadding().padding(bottom = 4.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             FilledTonalIconButton(onClick = navigation, colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = colors.surfaceContainerLowest)) { Icon(if (page == 0) Icons.Outlined.Menu else Icons.AutoMirrored.Outlined.ArrowBack, if (page == 0) tr(R.string.open_sidebar) else tr(R.string.back_to_chat), Modifier.size(22.dp)) }
@@ -220,9 +223,13 @@ import java.io.File
                     Icon(Icons.Outlined.ExpandMore, null, Modifier.size(18.dp), tint = colors.primary)
                 }
             }
-            if (!state.browsing) Surface(onClick = models, color = colors.surfaceContainerLowest, shape = CircleShape, modifier = Modifier.semantics { contentDescription = tr(R.string.choose_reasoning_effort) }) {
-                val effort = state.models.firstOrNull { it.id == state.selectedModel }?.effort(state.selectedEffort)
-                Text(tr(R.string.effort_arg , effort?.let(::effortLabel) ?: tr(R.string.default_label)), Modifier.padding(horizontal = 14.dp, vertical = 12.dp), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            if (!state.browsing) Surface(onClick = effortMenu, color = colors.surfaceContainerLowest, shape = CircleShape, modifier = Modifier.widthIn(max = 168.dp).semantics { contentDescription = tr(R.string.choose_reasoning_effort) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                val effort = state.pickedModel?.effort(state.selectedEffort)
+                val speed = state.pickedModel?.speed(state.selectedSpeed)
+                if (speed == "priority" || speed == "ultrafast") Icon(Icons.Outlined.Bolt, speedLabel(speed), Modifier.padding(start = 8.dp).size(17.dp), tint = colors.primary)
+                Text(tr(R.string.effort_arg , effort?.let(::effortLabel) ?: tr(R.string.default_label)), Modifier.padding(horizontal = 10.dp, vertical = 12.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                }
             }
         }
     }

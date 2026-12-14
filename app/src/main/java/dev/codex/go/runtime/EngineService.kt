@@ -169,6 +169,7 @@ class EngineService : Service() {
         override fun onLost(network: Network) { scope.launch { if (defaultNetwork == network) setNetwork(null) } }
     }
     private fun setNetwork(network: Network?) { defaultNetwork = network; publish { it.copy(networkAvailable = network != null) } }
+    internal val cliUpdates by lazy { CliUpdater(this, scope, preferences) }
     private var appVisible = false
     private val actionEpoch = java.util.UUID.randomUUID().toString()
     private val chatOverlay by lazy { ChatOverlay(this) }
@@ -209,7 +210,7 @@ class EngineService : Service() {
         if (text.isBlank()) return QuickResult(false, tr(R.string.write_a_message_first))
         return runCatching {
             val current = state.value
-            val destination = "${current.project.displayName} · ${current.title}"
+            val destination = "${current.project.displayName} · ${current.displayTitle}"
             quickMessages.add(QuickMessage(id, text, if (target?.matches(quickTarget()) == true) destination else destinationHint?.take(160)?.let { tr(R.string.arg_check_the_target , it) } ?: tr(R.string.original_chat_switched_or_engine_restarted), source))
             val accepted = when (quickAction(target, quickTarget(), current, !getSystemService(KeyguardManager::class.java).isDeviceLocked, source == "通知")) {
                 QuickAction.Hold -> false
@@ -261,7 +262,7 @@ class EngineService : Service() {
         reading.value = null; saveReadingSelection(null)
         timeline.clear(); loadedThread = null; accountIsChatgpt = false
         publish { it.copy(engine = kind, threadId = null, title = tr(R.string.new_chat_ea4b29), feed = emptyList(), sessions = emptyList(), sessionsCursor = null, models = emptyList(), signedIn = false,
-            account = tr(R.string.agent_not_signed_in_arg, kind.label), selectedModel = conversations.getString("model", "").orEmpty(), selectedEffort = conversations.getString("effort:${conversations.getString("model", "")}", null), effectiveModel = null, effectiveEffort = null,
+            account = tr(R.string.agent_not_signed_in_arg, kind.label), selectedModel = conversations.getString("model", "").orEmpty(), selectedSpeed = conversations.getString("speed:${conversations.getString("model", "")}", null), selectedEffort = conversations.getString("effort:${conversations.getString("model", "")}", null), effectiveModel = null, effectiveEffort = null,
             draft = readDraft(null), queue = readQueue(null), failedSubmission = readRetry(null), failure = null, error = null, historyCompression = kind == AgentEngine.Codex && preferences.getBoolean("historyCompression", false),
             phoneModelPreRead = kind == AgentEngine.Codex && preferences.getBoolean("phoneModelPreRead", false), configurationWarning = null) }
     }
@@ -582,7 +583,7 @@ class EngineService : Service() {
         val projects = runCatching { projectRepository.list() }.getOrElse { report(it); listOf(Project.DEFAULT) }
         val selected = projects.firstOrNull { it.id == preferences.getString("project", Project.DEFAULT_ID) } ?: projects.first()
         val project = runCatching { selected.directory(workspaceBase); selected }.getOrElse { report(it); projects.first { it.id == Project.DEFAULT_ID } }
-        updates.update { it.copy(engine = engineKind, account = if (engineKind == AgentEngine.Antigravity) tr(R.string.agent_not_signed_in_arg, "Google") else it.account, projects = projects, project = project, selectedModel = conversations.getString("model", "").orEmpty(), selectedEffort = conversations.getString("effort:${conversations.getString("model", "")}", null), draft = readDraft(null, project), queue = readQueue(null, project), failedSubmission = readRetry(null, project)) }
+        updates.update { it.copy(engine = engineKind, account = if (engineKind == AgentEngine.Antigravity) tr(R.string.agent_not_signed_in_arg, "Google") else it.account, projects = projects, project = project, selectedModel = conversations.getString("model", "").orEmpty(), selectedSpeed = conversations.getString("speed:${conversations.getString("model", "")}", null), selectedEffort = conversations.getString("effort:${conversations.getString("model", "")}", null), draft = readDraft(null, project), queue = readQueue(null, project), failedSubmission = readRetry(null, project)) }
         publish { it.copy(configuration = configuration.status(), autoPrepare = preferences.getBoolean("autoPrepare", true)) }
         publish { it.copy(useIndependentCli = preferences.getBoolean("useIndependentCli", true), chatOverlayEnabled = preferences.getBoolean("chatOverlayEnabled", android.provider.Settings.canDrawOverlays(this)), quickReplyEnabled = preferences.getBoolean("quickReplyEnabled", true), quickMessages = quickMessages.list(), phonePreRead = preferences.getBoolean("phonePreRead", false), phoneModelPreRead = engineKind == AgentEngine.Codex && preferences.getBoolean("phoneModelPreRead", false), phonePreReadModel = preferences.getString("phonePreReadModel", PreReadPolicy.DEFAULT_MODEL).orEmpty()) }
         publish { it.copy(historyCompression = engineKind == AgentEngine.Codex && preferences.getBoolean("historyCompression", false), historyImageStatus = if (preferences.getBoolean("historyCompression", false)) tr(R.string.older_images_will_be_compressed_on_the_next_request) else tr(R.string.history_image_compression_off)) }
@@ -705,7 +706,7 @@ class EngineService : Service() {
             val overlay = preferences.getBoolean("chatOverlayEnabled", android.provider.Settings.canDrawOverlays(this))
             if (overlay != state.value.chatOverlayEnabled) publish { it.copy(chatOverlayEnabled = overlay) }
         }
-        if (opening) plugins.refresh()
+        if (opening) { plugins.refresh(); cliUpdates.onOpen() }
         if (opening && state.value.autoPrepare) {
             val used = preferences.getBoolean("engineUsed:${engineKind.id}", engineKind == AgentEngine.Codex && preferences.getBoolean("engineUsed", preferences.contains("thread") || configuration.status().lastGood))
             if (used && state.value.phase == EnginePhase.Idle) startEngine()
@@ -724,7 +725,7 @@ class EngineService : Service() {
     private fun updatePhoneControls() {
         val current = state.value
         val label = if (!appVisible && current.phoneTaskActive && current.phoneEnabled && current.busy) {
-            if (current.phonePaused) tr(R.string.your_action_is_needed_tap_to_view) else "Codex · ${metadata(current.phoneAction)}"
+            if (current.phonePaused) tr(R.string.your_action_is_needed_tap_to_view) else "${current.engine.label} · ${metadata(current.phoneAction)}"
         } else null
         val token = task.value?.token
         PhoneAccessService.instance?.taskControls(label, current.phonePaused,
@@ -890,7 +891,7 @@ class EngineService : Service() {
                 if (engineKind == AgentEngine.Codex && preferences.getBoolean("configFreshStart", false)) {
                     conversations.edit().remove("thread").remove("model").remove("configFreshStart").apply()
                     timeline.clear()
-                    publish { it.copy(threadId = null, title = tr(R.string.new_chat_ea4b29), feed = emptyList(), draft = readDraft(null), queue = readQueue(null), queuePaused = true, selectedModel = "", selectedEffort = null, effectiveModel = null, effectiveEffort = null, failedSubmission = readRetry(null), failure = null) }
+                    publish { it.copy(threadId = null, title = tr(R.string.new_chat_ea4b29), feed = emptyList(), draft = readDraft(null), queue = readQueue(null), queuePaused = true, selectedModel = "", selectedEffort = null, selectedSpeed = null, effectiveModel = null, effectiveEffort = null, failedSubmission = readRetry(null), failure = null) }
                 } else conversations.getString("thread", null)?.let { runCatching { resume(client, it) }.onFailure { error -> report(error) } }
                 currentCoroutineContext().ensureActive()
                 if (origin != generation || client !== rpc || client.isClosed) return@launch
@@ -940,7 +941,12 @@ class EngineService : Service() {
             result.optJSONArray("data")?.objects()?.filter { !it.optBoolean("hidden") }?.forEach { available += Model.fromJson(it) }
             cursor = result.stringOrNull("nextCursor")
         } while (cursor != null)
-        publish { it.copy(models = available) }
+        publish { current ->
+            val refreshed = current.copy(models = available.distinctBy { it.id })
+            val model = refreshed.pickedModel
+            refreshed.copy(selectedSpeed = current.selectedSpeed?.let { model?.speed(it) ?: "default" },
+                selectedEffort = current.selectedEffort?.takeIf { id -> model?.efforts?.any { it.id == id } == true })
+        }
     }
     fun logout() {
         val client = rpc ?: return
@@ -989,16 +995,29 @@ class EngineService : Service() {
     fun selectModel(id: String) {
         if (reading.value != null) return
         if (state.value.busy || (id.isNotEmpty() && state.value.models.none { it.id == id })) return
-        val model = state.value.models.firstOrNull { it.id == id }
+        val model = state.value.copy(selectedModel = id).pickedModel
+        val speed = conversations.getString("speed:$id", null)?.let { model?.speed(it) }
+            ?: if (state.value.selectedSpeed != null) model?.speed(null) ?: "default" else null
         val stored = conversations.getString("effort:$id", null)?.takeIf { effort -> model?.efforts?.any { it.id == effort } == true }
         conversations.edit().putString("model", id).apply()
-        publish { it.copy(selectedModel = id, selectedEffort = stored) }
+        publish { it.copy(selectedModel = id, selectedEffort = stored, selectedSpeed = speed) }
+    }
+    fun selectSpeed(speed: String) {
+        val current = state.value
+        if (reading.value != null || current.busy || current.loadingHistory || current.engine != AgentEngine.Codex) return
+        val model = current.pickedModel ?: return
+        if (speed != "default" && speed !in model.speeds) return
+        // Changing an implicit default pins the model the user saw in the picker.
+        if (current.selectedModel.isEmpty()) selectModel(model.id)
+        conversations.edit().putString("speed:${model.id}", speed).apply()
+        publish { it.copy(selectedSpeed = speed) }
     }
     fun selectEffort(effort: String?) {
         if (reading.value != null) return
         if (state.value.busy) return
-        val model = state.value.models.firstOrNull { it.id == state.value.selectedModel } ?: return
+        val model = state.value.pickedModel ?: return
         if (effort != null && model.efforts.none { it.id == effort }) return
+        if (state.value.selectedModel.isEmpty()) selectModel(model.id)
         conversations.edit().apply { if (effort == null) remove("effort:${model.id}") else putString("effort:${model.id}", effort) }.apply()
         publish { it.copy(selectedEffort = effort) }
     }
@@ -1080,7 +1099,7 @@ class EngineService : Service() {
                 if (stopRequested) { finishTurn(interrupted = true); return@launch }
                 val params = obj("threadId" to id, "input" to input)
                 current.selectedModel.takeIf(String::isNotBlank)?.let { params.put("model", it) }
-                current.models.firstOrNull { it.id == current.selectedModel }?.effort(current.selectedEffort)?.let { params.put("effort", it) }
+                current.applyGenerationOptions(params)
                 val result = client.call("turn/start", params)
                 if (client === rpc && state.value.busy) {
                     publish { it.copy(turnId = result.getJSONObject("turn").getString("id"), effectiveModel = current.selectedModel.ifBlank { it.effectiveModel }, effectiveEffort = params.stringOrNull("effort") ?: it.effectiveEffort) }
@@ -1229,13 +1248,13 @@ class EngineService : Service() {
                 // screenshots until a new thread advertises phone_read_image and mode=image.
                 val preRead = state.value.phonePreRead && (preReadPreview ||
                     state.value.threadId?.let { conversations.getInt("phoneToolCatalog:$it", 0) >= 1 } == true)
-                val label = when (tool) { "phone_observe" -> if (preRead && args.optString("mode") != "image") "预读取屏幕" else "观察屏幕"; "phone_read_image" -> "复核观察原图"; "phone_type" -> "输入文字"; "phone_tap" -> "点按屏幕"; "phone_swipe" -> "滑动屏幕"; "phone_open_app" -> "打开应用"; else -> "导航" }
+                val label = when (tool) { "phone_observe" -> if (access != null && preRead && args.optString("mode") != "image") "预读取屏幕" else "观察屏幕"; "phone_read_image" -> "复核观察原图"; "phone_type" -> "输入文字"; "phone_tap" -> "点按屏幕"; "phone_swipe" -> "滑动屏幕"; "phone_open_app" -> "打开应用"; else -> "导航" }
                 if (state.value.phoneTaskActive) publish { it.copy(phoneAction = label) }
                 val result = if (tool == "phone_observe") {
                     val observed = access?.execute(tool, args, preRead)
                     if (observed != null && (observed.optBoolean("success") || !wireless.connected)) {
                         observedBy = "accessibility"
-                        if (access != null && observed.optBoolean("success") && preRead && state.value.phoneModelPreRead && args.optString("mode") != "image") assistPhoneObservation(observed, access, preReadPreview) else observed
+                        if (observed.optBoolean("success") && preRead && state.value.phoneModelPreRead && args.optString("mode") != "image") assistPhoneObservation(observed, access, preReadPreview) else observed
                     }
                     else { observedBy = "adb"; wireless.execute(tool, args) }
                 } else {
@@ -1279,7 +1298,9 @@ class EngineService : Service() {
             image = obj("type" to "inputImage", "imageUrl" to imageUrl)
             val config = (rpc ?: error("unavailable")).call("config/read", obj("includeLayers" to false), timeout = 2000).getJSONObject("config")
             val names = config.optJSONObject("mcp_servers")?.keys()?.asSequence()?.toList().orEmpty()
-            val facts = CodexPreReader(activeEnvironment ?: error("unavailable")).read(proxy?.url ?: error("unavailable"), model, names, report, imageUrl)
+            val facts = access.reviewingCapture {
+                CodexPreReader(activeEnvironment ?: error("unavailable")).read(proxy?.url ?: error("unavailable"), model, names, report, imageUrl)
+            }
             result = ModelPreReadResult(id, SystemClock.elapsedRealtime() - started, facts)
         } catch (error: TimeoutCancellationException) {
             result = ModelPreReadResult(id, SystemClock.elapsedRealtime() - started, failure = "timeout")
@@ -1463,7 +1484,7 @@ class EngineService : Service() {
         lastSubmission = retry
         val model = result.stringOrNull("model").orEmpty()
         val effort = result.stringOrNull("reasoningEffort")
-        publish { it.copy(project = project, threadId = id, title = metadata.stringOrNull("name") ?: metadata.stringOrNull("preview")?.take(36)?.ifBlank { tr(R.string.chat) } ?: tr(R.string.chat), feed = timeline.snapshot(), busy = active != null, turnId = active?.optString("id"), draft = readDraft(id), queue = readQueue(id), queuePaused = true, failedSubmission = retry, failure = if (retry != null && active == null) TaskFailure(FailureKind.Engine, tr(R.string.the_previous_task_s_final_state_is_unconfirmed_review_the_chat_an)) else null, selectedModel = model, selectedEffort = effort, effectiveModel = model, effectiveEffort = effort) }
+        publish { it.copy(project = project, threadId = id, title = metadata.stringOrNull("name") ?: metadata.stringOrNull("preview")?.take(36)?.ifBlank { tr(R.string.chat) } ?: tr(R.string.chat), feed = timeline.snapshot(), busy = active != null, turnId = active?.optString("id"), draft = readDraft(id), queue = readQueue(id), queuePaused = true, failedSubmission = retry, failure = if (retry != null && active == null) TaskFailure(FailureKind.Engine, tr(R.string.the_previous_task_s_final_state_is_unconfirmed_review_the_chat_an)) else null, selectedModel = model, selectedEffort = effort, selectedSpeed = result.stringOrNull("serviceTier") ?: conversations.getString("speed:$model", null), effectiveModel = model, effectiveEffort = effort) }
         updateWake()
     }
     fun answer(prompt: ClientPrompt, result: JSONObject) { if (reading.value == null) answerOwner(prompt, result) }

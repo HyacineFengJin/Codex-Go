@@ -5,9 +5,12 @@ local.properties
 **/build/
 *.keystore
 
-artifacts/*
-!artifacts/codex-go.json
-!artifacts/verification.json
+artifacts/
+.local/
 *.hprof
 
 __pycache__/
+*.jks
+*.apk
+*.apks
+*.idsig

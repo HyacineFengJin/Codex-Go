@@ -60,6 +60,7 @@ class PhoneAccessService : AccessibilityService() {
     fun hideTaskControls() = controls.hideForTool()
     fun restoreTaskControls() = controls.restoreAfterTool()
     fun requireCurrentFrame(frameId: String) = frames.requireCurrent(frameId, rotation)
+    suspend fun <T> reviewingCapture(block: suspend () -> T) = activity.during("review_capture", block)
     fun originalForPreRead(frameId: String): ByteArray = evidence.read(frameId, rotation)
 
     suspend fun execute(tool: String, args: JSONObject, preRead: Boolean = false): JSONObject = withContext(Dispatchers.Main) {

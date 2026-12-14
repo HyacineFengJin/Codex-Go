@@ -43,12 +43,15 @@ class ChatOverlay(private val engine: EngineService) {
     private var hidden = 0
     private var x = preferences.getInt("chatBubbleX", -1)
     private var y = preferences.getInt("chatBubbleY", 240)
-    private val bubbleSize = 56
+    private val bubbleWidth = 70
+    private val bubbleHeight = 48
+    private var copyButton: ImageButton? = null
+    private var bubbleStatus: View? = null
     private fun dp(value: Int) = (value * engine.resources.displayMetrics.density).toInt()
     private fun lp(width: Int, height: Int) = LinearLayout.LayoutParams(width, height)
     private fun ready() = engine.getSystemService(PowerManager::class.java).isInteractive && !engine.getSystemService(KeyguardManager::class.java).isDeviceLocked
     private fun icon(kind: OverlayGlyph.Kind, description: String, primary: Boolean = false, click: () -> Unit) = ImageButton(engine).apply {
-        contentDescription = description; scaleType = ImageView.ScaleType.CENTER_INSIDE
+        contentDescription = description; tooltipText = description; scaleType = ImageView.ScaleType.CENTER_INSIDE
         setImageDrawable(OverlayGlyph(kind, if (primary) if (style.dark) Color.rgb(0, 56, 38) else Color.WHITE else style.ink))
         setPadding(dp(11), dp(11), dp(11), dp(11))
         background = RippleDrawable(ColorStateList.valueOf(style.outline), style.shape(if (primary) style.accent else Color.TRANSPARENT, 22), null)
@@ -59,7 +62,19 @@ class ChatOverlay(private val engine: EngineService) {
         if (!state.chatOverlayEnabled || state.phase != EnginePhase.Ready || appVisible || !ready() || !Settings.canDrawOverlays(engine)) { close(); return }
         if (root == null) showBubble()
         root?.visibility = if (hidden > 0) View.INVISIBLE else View.VISIBLE
-        if (!expanded) return
+        if (!expanded) {
+            val attention = state.prompts.isNotEmpty() || state.phonePaused || state.quickMessages.isNotEmpty()
+            bubbleStatus?.apply {
+                val color = when { attention -> 0xfff4904a.toInt(); state.busy -> 0xff2089f4.toInt(); else -> 0xff1ba577.toInt() }
+                if (tag != color) { tag = color; background = style.shape(color, 6) }
+            }
+            root?.stateDescription = when {
+                attention -> tr(R.string.your_action_is_needed)
+                state.busy -> tr(R.string.task_running)
+                else -> tr(R.string.ready)
+            }
+            return
+        }
         val same = target?.matches(engine.quickTarget()) == true
         val items = state.feed.filter { it.kind in setOf("user", "assistant") }.takeLast(8)
         val key = if (same) items.joinToString("|") { it.id + it.kind } else "changed:$destination"
@@ -79,10 +94,14 @@ class ChatOverlay(private val engine: EngineService) {
             }
         }
         if (same) items.forEach { item ->
-            val content = (if (item.text.length > 6000) "…\n" else "") + item.text.takeLast(6000)
+            val content = if (item.text.length > 6000) tr(R.string.latest_reply) + "…\n" + item.text.takeLast(6000) else item.text
             messages[item.id]?.let { if (it.text.toString() != content) it.text = content }
         }
-        if (follow) feedScroll?.post { feedScroll?.fullScroll(View.FOCUS_DOWN) }
+        if (follow) feedScroll?.let { scroll ->
+            scroll.post { if (scroll === feedScroll) scroll.scrollTo(0, output?.height ?: 0) }
+        }
+        copyButton?.isEnabled = same && state.feed.lastOrNull { it.kind == "assistant" }?.text?.isNotBlank() == true
+        copyButton?.alpha = if (copyButton?.isEnabled == true) 1f else .3f
         model?.text = modelName(state) + (state.selectedEffort?.let { " · ${effortLabel(it)}" } ?: "")
         send?.contentDescription = if (!same) tr(R.string.save_for_review) else if (state.busy) tr(R.string.queue_send) else tr(R.string.send)
         val feedback = when {
@@ -104,18 +123,25 @@ class ChatOverlay(private val engine: EngineService) {
     private fun showBubble() {
         remove(); expanded = false
         val bounds = safeBounds()
-        val bubble = ImageButton(engine).apply {
-            contentDescription = tr(R.string.open_floating_chat); setImageResource(R.drawable.ic_codex_mark)
-            imageTintList = ColorStateList.valueOf(style.ink); scaleType = ImageView.ScaleType.FIT_CENTER
-            setPadding(dp(14), dp(14), dp(14), dp(14))
-            background = GlassSurface(style.dark, dp(28).toFloat()).apply { fillOpacity = 246 }
-            elevation = dp(3).toFloat(); setOnClickListener { showPanel() }
+        val bubble = LinearLayout(engine).apply {
+            gravity = Gravity.CENTER
+            contentDescription = tr(R.string.open_floating_chat)
+            val colors = style
+            background = colors.shape(if (colors.dark) Color.rgb(37, 68, 61) else Color.rgb(223, 249, 235), 24)
+            addView(ImageView(engine).apply {
+                setImageResource(R.drawable.ic_codex_mark)
+                imageTintList = ColorStateList.valueOf(colors.accent)
+            }, lp(dp(25), dp(25)))
+            bubbleStatus = View(engine)
+            addView(bubbleStatus, lp(dp(9), dp(9)).apply { marginStart = dp(8) })
+            elevation = dp(3).toFloat()
+            setOnClickListener { showPanel() }
         }
-        val p = WindowManager.LayoutParams(dp(bubbleSize), dp(bubbleSize), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        val p = WindowManager.LayoutParams(dp(bubbleWidth), dp(bubbleHeight), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT).apply {
             gravity = Gravity.TOP or Gravity.LEFT; title = tr(R.string.codex_go_floating_chat); setFitInsetsTypes(0)
-            x = this@ChatOverlay.x.takeIf { it >= 0 }?.coerceIn(bounds.left, (bounds.right - dp(bubbleSize)).coerceAtLeast(bounds.left)) ?: (bounds.right - dp(bubbleSize + 12)).coerceAtLeast(bounds.left)
-            y = dp(this@ChatOverlay.y).coerceIn(bounds.top, (bounds.bottom - dp(bubbleSize)).coerceAtLeast(bounds.top))
+            x = this@ChatOverlay.x.takeIf { it >= 0 }?.coerceIn(bounds.left, (bounds.right - dp(bubbleWidth)).coerceAtLeast(bounds.left)) ?: (bounds.right - dp(bubbleWidth + 12)).coerceAtLeast(bounds.left)
+            y = dp(this@ChatOverlay.y).coerceIn(bounds.top, (bounds.bottom - dp(bubbleHeight)).coerceAtLeast(bounds.top))
         }
         var downX = 0f; var downY = 0f; var startX = 0; var startY = 0; var moved = false
         val slop = ViewConfiguration.get(engine).scaledTouchSlop
@@ -126,15 +152,15 @@ class ChatOverlay(private val engine: EngineService) {
                     moved = moved || abs(event.rawX - downX) > slop || abs(event.rawY - downY) > slop
                     if (moved) {
                         val safe = safeBounds()
-                        p.x = (startX + event.rawX - downX).toInt().coerceIn(safe.left, (safe.right - dp(bubbleSize)).coerceAtLeast(safe.left))
-                        p.y = (startY + event.rawY - downY).toInt().coerceIn(safe.top, (safe.bottom - dp(bubbleSize)).coerceAtLeast(safe.top))
+                        p.x = (startX + event.rawX - downX).toInt().coerceIn(safe.left, (safe.right - dp(bubbleWidth)).coerceAtLeast(safe.left))
+                        p.y = (startY + event.rawY - downY).toInt().coerceIn(safe.top, (safe.bottom - dp(bubbleHeight)).coerceAtLeast(safe.top))
                         runCatching { manager.updateViewLayout(view, p) }
                     }; true
                 }
                 MotionEvent.ACTION_UP -> {
                     if (!moved) view.performClick() else {
                         val safe = safeBounds()
-                        p.x = if (p.x + dp(bubbleSize / 2) < safe.centerX()) safe.left + dp(8) else (safe.right - dp(bubbleSize + 8)).coerceAtLeast(safe.left)
+                        p.x = if (p.x + dp(bubbleWidth / 2) < safe.centerX()) safe.left + dp(8) else (safe.right - dp(bubbleWidth + 8)).coerceAtLeast(safe.left)
                         runCatching { manager.updateViewLayout(view, p) }; x = p.x; y = (p.y / engine.resources.displayMetrics.density).toInt()
                         preferences.edit().putInt("chatBubbleX", x).putInt("chatBubbleY", y).apply()
                     }; true
@@ -149,6 +175,17 @@ class ChatOverlay(private val engine: EngineService) {
     private fun showPanel(retarget: Boolean = true) {
         remove()
         if (retarget) { target = engine.quickTarget(); destination = "${engine.state.value.project.displayName} · ${engine.state.value.displayTitle}" }
+        // Keep each floating draft with its conversation, including across collapse and restart.
+        val owner = checkNotNull(target)
+        val store = preferences
+        val draftKey = "chatOverlayDraft:${owner.project}:${owner.thread.orEmpty()}"
+        if (store.contains("chatOverlayDraft")) {
+            val legacy = store.getString("chatOverlayDraft", "").orEmpty()
+            store.edit().apply {
+                if (!store.contains(draftKey) && legacy.isNotEmpty()) putString(draftKey, legacy)
+                remove("chatOverlayDraft")
+            }.apply()
+        }
         val colors = style
         val card = object : LinearLayout(engine) {
             var footer: View? = null
@@ -188,6 +225,12 @@ class ChatOverlay(private val engine: EngineService) {
             addView(colors.text(engine.engineKind.label, 18f, bold = true))
             addView(colors.text(destination, 11f, secondary = true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, dp(3), 0, 0); card.subtitle = this })
         }, lp(0, -2).apply { weight = 1f })
+        copyButton = icon(OverlayGlyph.Kind.Copy, tr(R.string.copy_reply)) {
+            if (target?.matches(engine.quickTarget()) == true) {
+                engine.state.value.feed.lastOrNull { it.kind == "assistant" }?.text?.let { copy(engine, it) }
+            }
+        }
+        header.addView(copyButton, lp(dp(44), dp(44)))
         header.addView(icon(OverlayGlyph.Kind.Collapse, tr(R.string.collapse)) { showBubble() }, lp(dp(44), dp(44)))
         header.addView(icon(OverlayGlyph.Kind.Close, tr(R.string.close)) { engine.setChatOverlayEnabled(false) }, lp(dp(44), dp(44)))
         card.header = header; card.addView(header)
@@ -208,11 +251,23 @@ class ChatOverlay(private val engine: EngineService) {
             hint = tr(R.string.agent_message_arg, engine.engineKind.label); contentDescription = tr(R.string.floating_message_input); setTextColor(colors.ink); setHintTextColor(colors.muted)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI or android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN
-            minLines = 1; maxLines = 3; setText(preferences.getString("chatOverlayDraft", ""))
+            minLines = 1; maxLines = 3
+            setText(store.getString(draftKey, ""))
+            setSelection(text.length)
+            setOnKeyListener { _, key, event ->
+                if (key != KeyEvent.KEYCODE_ENTER || !event.isCtrlPressed) false
+                else {
+                    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && send?.isEnabled == true) send?.performClick()
+                    true
+                }
+            }
             textSize = 16f; setPadding(dp(12), dp(10), dp(8), dp(10)); background = null
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { preferences.edit().putString("chatOverlayDraft", s?.toString().orEmpty()).apply(); updateSend() }
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    store.edit().putString(draftKey, s?.toString()?.takeIf(String::isNotEmpty)).apply()
+                    updateSend()
+                }
                 override fun afterTextChanged(s: Editable?) {}
             })
         }; composer.addView(input, lp(0, -2).apply { weight = 1f })
@@ -246,6 +301,38 @@ class ChatOverlay(private val engine: EngineService) {
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         window.setDecorFitsSystemWindows(false)
         window.attributes = window.attributes.apply { gravity = Gravity.TOP or Gravity.LEFT; x = safe.right - width - margin; y = safe.top + margin; title = tr(R.string.codex_go_floating_chat); setFitInsetsTypes(0); windowAnimations = 0 }
+        val handle = header.getChildAt(1)
+        handle.contentDescription = tr(R.string.move_panel)
+        handle.setOnClickListener { engine.openQuickChatApp() }
+        var originX = 0f
+        var originY = 0f
+        var downX = 0f
+        var downY = 0f
+        var dragging = false
+        val slop = ViewConfiguration.get(engine).scaledTouchSlop
+        handle.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.rawX; downY = event.rawY
+                    originX = window.attributes.x.toFloat(); originY = window.attributes.y.toFloat()
+                    dragging = false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - downX
+                    val dy = event.rawY - downY
+                    dragging = dragging || abs(dx) > slop || abs(dy) > slop
+                    if (dragging && card.imeBottom == 0) {
+                        val bounds = safeBounds()
+                        window.attributes = window.attributes.apply {
+                            x = (originX + dx).toInt().coerceIn(bounds.left, (bounds.right - width).coerceAtLeast(bounds.left))
+                            y = (originY + dy).toInt().coerceIn(bounds.top, (bounds.bottom - height).coerceAtLeast(bounds.top))
+                        }
+                    }
+                }
+                MotionEvent.ACTION_UP -> if (!dragging) view.performClick()
+            }
+            true
+        }
         val material = GlassWindow(engine, window, colors.dark, dp(28).toFloat())
         candidate.setOnDismissListener {
             if (panel === candidate) { material.close(); glass = null; panel = null; root = null; params = null; expanded = false; update(engine.state.value, appVisible) }
@@ -273,6 +360,7 @@ class ChatOverlay(private val engine: EngineService) {
         glass?.close(); glass = null
         if (oldPanel != null) { oldPanel.setOnDismissListener(null); runCatching { oldPanel.dismiss() } }
         else if (oldRoot != null) runCatching { manager.removeViewImmediate(oldRoot) }
+        copyButton = null; bubbleStatus = null
         input = null; output = null; feedKey = null; messages.clear(); feedScroll = null; status = null; send = null; model = null
         compactPanel = false
     }

@@ -1,4 +1,5 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <files-path name="projects" path="projects/" />
     <files-path name="workspace" path="workspace/" />
+    <cache-path name="cli_updates" path="cli-updates/" />
 </paths>

@@ -153,7 +153,7 @@ def completed(label):
 try:
     subprocess.run(d.adb+['reverse',f'tcp:{port}',f'tcp:{port}'],check=True,stdout=subprocess.DEVNULL)
     d.shell('run-as','dev.codex.go','mkdir','-p','files/codex')
-    write('files/codex/config.toml',f'''model="codex-go-test"
+    write('files/codex/config.toml',f'''model="gpt-6.3-astra"
 model_provider="pre_fixture"
 [analytics]
 enabled=false

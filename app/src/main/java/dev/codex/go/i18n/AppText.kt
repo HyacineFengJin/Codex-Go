@@ -26,7 +26,7 @@ object AppText {
     private val catalog by lazy {
         val exact = mutableMapOf<String, Int>(); val patterns = mutableListOf<Pattern>()
         val placeholder = Regex("%(\\d+)\\\$s")
-        for (locale in listOf(Locale.ENGLISH, Locale.SIMPLIFIED_CHINESE)) {
+        for (locale in listOf(Locale.ENGLISH, Locale.SIMPLIFIED_CHINESE, Locale.TRADITIONAL_CHINESE)) {
             val source = application.createConfigurationContext(Configuration(application.resources.configuration).apply { setLocale(locale) })
             for (id in legacyMessageIds) {
                 val value = source.getString(id)

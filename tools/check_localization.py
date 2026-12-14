@@ -47,11 +47,12 @@ try:
  d.click('Choose model');visible('Done');capture('models-en-dark-large');d.click('Done');settings();visible('Language');capture('settings-en-dark-large');select_language('Follow system');d.find('Local engine');assert locales()=='';capture('follow-system-dark-large')
  d.shell('am','force-stop','dev.codex.go');d.start();d.find('More');assert locales()==''
  # System App languages use the same persisted framework setting as the in-app picker.
+ set_locale('zh-Hant'); d.find('更多');d.click('更多');d.click('設定');d.find('繁體中文');capture('settings-hant');d.click('返回對話');d.find('原文 Project')
  set_locale('zh-Hans');settings(True);d.find('简体中文');back(True);set_locale('en');d.find('More');settings();d.find('English');back()
  d.shell('settings','put','system','font_scale','1.0');d.shell('wm','density','420');d.shell('cmd','uimode','night','no');d.find('More')
  result=d.shell('am','instrument','-w','dev.codex.go.testdriver/.LocalizationDriver');assert 'INSTRUMENTATION_CODE: -1' in result,result
  facts=json.loads(re.search(r'INSTRUMENTATION_RESULT: facts=(.*)',result)[1])
- result=dict(version=d.version(),**facts,followSystemDefault=True,inAppChineseAndEnglish=True,selectionPersistsColdStart=True,systemAppLanguageSettingSync=True,draftPreservedAcrossLanguageAndRestart=True,userProjectNamePreserved=True,englishDeviceAndQuickControls=True,englishLargeFontAndDarkTheme=True,externalInference=False,realAccountLogin=False)
+ result=dict(version=d.version(),**facts,followSystemDefault=True,inAppChineseAndEnglish=True,traditionalChinese=True,selectionPersistsColdStart=True,systemAppLanguageSettingSync=True,draftPreservedAcrossLanguageAndRestart=True,userProjectNamePreserved=True,englishDeviceAndQuickControls=True,englishLargeFontAndDarkTheme=True,externalInference=False,realAccountLogin=False)
  (out/'result.json').write_text(json.dumps(result,indent=2)+'\n');print('PASS: English/Chinese/follow system, framework sync, cold restart, drafts/projects, 360dp/160% font and native resource formatting',flush=True)
 finally:
  capture('last-screen');d.shell('am','force-stop','dev.codex.go');set_locale(language)

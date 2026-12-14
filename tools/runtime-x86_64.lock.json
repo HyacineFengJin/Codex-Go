@@ -2,10 +2,10 @@
   {
     "name": "codex",
     "kind": "codex",
-    "url": "https://github.com/openai/codex/releases/download/rust-v0.171.0/codex-package-x86_64-unknown-linux-musl.tar.gz",
-    "file": "codex-package-0.171.0-x86_64.tar.gz",
-    "sha256": "8391d67757496bfd14893eca6cbf0c96994bf2627566ff1f018f70600c9ef6b3",
-    "version": "0.171.0"
+    "url": "https://github.com/openai/codex/releases/download/rust-v0.177.4/codex-package-x86_64-unknown-linux-musl.tar.gz",
+    "file": "codex-package-0.177.4-x86_64.tar.gz",
+    "sha256": "5723c51c71532ed4b14f842a1378b1662ec893164613f639aa61a6bdb13248e9",
+    "version": "0.177.4"
   },
   {
     "name": "alpine",
@@ -31,8 +31,8 @@
   {
     "name": "proot",
     "kind": "deb",
-    "url": "https://packages.termux.dev/apt/termux-main/pool/main/p/proot/proot_5.1.107.102_x86_64.deb",
-    "file": "proot_5.1.107.102_x86_64.deb",
-    "sha256": "2497064226c15971be8131c7facead94a06c225347796326a383c832dca57758"
+    "url": "https://packages.termux.dev/apt/termux-main/pool/main/p/proot/proot_5.1.107.105_x86_64.deb",
+    "file": "proot_5.1.107.105_x86_64.deb",
+    "sha256": "34ffe5451db21351365202c4932b0713d668628c34aad4a04046fe2dacc9e388"
   }
 ]
